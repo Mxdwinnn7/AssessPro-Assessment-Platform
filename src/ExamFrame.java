@@ -13,14 +13,16 @@ import javax.swing.border.*;
 public class ExamFrame extends JFrame {
 
     // ── Dark Palette ──────────────────────────────────────────────────────────
-    private static final Color BG_APP   = new Color(15,  17,  23);
-    private static final Color BG_CARD  = new Color(26,  29,  46);
-    private static final Color BG_CARD2 = new Color(37,  40,  64);
-    private static final Color ACCENT   = new Color(77,  142, 247);
-    private static final Color TEXT_PRI = new Color(226, 232, 240);
-    private static final Color TEXT_MUT = new Color(148, 163, 184);
-    private static final Color BORDER   = new Color(45,  49,  84);
-    private static final Color DANGER   = new Color(239, 68,  68);
+    private static final Color BG_APP      = new Color(15,  17,  23);
+    private static final Color BG_CARD     = new Color(26,  29,  46);
+    private static final Color BG_CARD2    = new Color(37,  40,  64);
+    private static final Color ACCENT      = new Color(77,  142, 247);
+    private static final Color ACCENT_SUB  = new Color(77,  142, 247, 40);
+    private static final Color TEXT_PRI    = new Color(226, 232, 240);
+    private static final Color TEXT_MUT    = new Color(148, 163, 184);
+    private static final Color BORDER      = new Color(45,  49,  84);
+    private static final Color DANGER      = new Color(239, 68,  68);
+    private static final Color EMERALD     = new Color(16, 185, 129);
 
     private final int    assessmentId;
     private final String studentName;
@@ -42,9 +44,10 @@ public class ExamFrame extends JFrame {
     private JLabel questionNumberLabel;
     private JLabel questionTextLabel;
     private JLabel timerLabel;
-    private JRadioButton optA, optB, optC, optD;
-    private ButtonGroup optGroup;
-    private JButton prevBtn, nextBtn, submitBtn;
+    private JLabel progressTextLabel;
+    private JProgressBar progressBar;
+    private OptionCard cardA, cardB, cardC, cardD;
+    private JButton prevBtn, nextBtn, clearBtn, submitBtn;
 
     public ExamFrame(String studentName, int assessmentId, String title, int durationMinutes) {
         super("AssessPro – Examination");
@@ -103,7 +106,7 @@ public class ExamFrame extends JFrame {
         header.setBackground(BG_CARD);
         header.setBorder(new CompoundBorder(
             new MatteBorder(0, 0, 1, 0, BORDER),
-            new EmptyBorder(14, 36, 14, 36)
+            new EmptyBorder(12, 36, 12, 36)
         ));
 
         JLabel logo = new JLabel("AssessPro");
@@ -119,98 +122,317 @@ public class ExamFrame extends JFrame {
         left.add(logo);
         left.add(titleLabel);
 
-        timerLabel = new JLabel(formatTime(timeLeft));
-        timerLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        // Center: Live Progress Bar & Counter
+        JPanel centerProgress = new JPanel();
+        centerProgress.setOpaque(false);
+        centerProgress.setLayout(new BoxLayout(centerProgress, BoxLayout.Y_AXIS));
+
+        progressTextLabel = new JLabel("0 of " + questions.size() + " Answered (0%)");
+        progressTextLabel.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        progressTextLabel.setForeground(TEXT_MUT);
+        progressTextLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        progressBar = new JProgressBar(0, Math.max(1, questions.size()));
+        progressBar.setValue(0);
+        progressBar.setPreferredSize(new Dimension(240, 7));
+        progressBar.setMaximumSize(new Dimension(280, 7));
+        progressBar.setForeground(EMERALD);
+        progressBar.setBackground(BG_CARD2);
+        progressBar.setBorder(null);
+        progressBar.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        centerProgress.add(progressTextLabel);
+        centerProgress.add(Box.createVerticalStrut(4));
+        centerProgress.add(progressBar);
+
+        // Right: Sleek Timer Badge
+        timerLabel = new JLabel(formatTime(timeLeft)) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getBackground());
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 12, 12);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        timerLabel.setFont(new Font("Segoe UI", Font.BOLD, 17));
         timerLabel.setForeground(ACCENT);
-        timerLabel.setOpaque(true);
+        timerLabel.setOpaque(false);
         timerLabel.setBackground(BG_CARD2);
-        timerLabel.setBorder(new EmptyBorder(8, 16, 8, 16));
+        timerLabel.setBorder(new EmptyBorder(7, 18, 7, 18));
 
         header.add(left, BorderLayout.WEST);
+        header.add(centerProgress, BorderLayout.CENTER);
         header.add(timerLabel, BorderLayout.EAST);
         root.add(header, BorderLayout.NORTH);
 
         // Question card
-        JPanel questionCard = new JPanel();
+        JPanel questionCard = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getBackground());
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+                g2.setColor(BORDER);
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        questionCard.setOpaque(false);
         questionCard.setBackground(BG_CARD);
         questionCard.setLayout(new BoxLayout(questionCard, BoxLayout.Y_AXIS));
-        questionCard.setBorder(new CompoundBorder(
-            new LineBorder(BORDER, 1, true),
-            new EmptyBorder(32, 40, 32, 40)
-        ));
+        questionCard.setBorder(new EmptyBorder(32, 40, 32, 40));
 
         questionNumberLabel = new JLabel();
         questionNumberLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        questionNumberLabel.setForeground(TEXT_MUT);
+        questionNumberLabel.setForeground(ACCENT);
         questionNumberLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         questionTextLabel = new JLabel();
-        questionTextLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        questionTextLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
         questionTextLabel.setForeground(TEXT_PRI);
         questionTextLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        optGroup = new ButtonGroup();
-        optA = createOption(); optB = createOption();
-        optC = createOption(); optD = createOption();
+        cardA = new OptionCard('A');
+        cardB = new OptionCard('B');
+        cardC = new OptionCard('C');
+        cardD = new OptionCard('D');
 
         questionCard.add(questionNumberLabel);
-        questionCard.add(Box.createVerticalStrut(16));
+        questionCard.add(Box.createVerticalStrut(14));
         questionCard.add(questionTextLabel);
-        questionCard.add(Box.createVerticalStrut(22));
-        questionCard.add(optA); questionCard.add(Box.createVerticalStrut(12));
-        questionCard.add(optB); questionCard.add(Box.createVerticalStrut(12));
-        questionCard.add(optC); questionCard.add(Box.createVerticalStrut(12));
-        questionCard.add(optD);
+        questionCard.add(Box.createVerticalStrut(24));
+        questionCard.add(cardA); questionCard.add(Box.createVerticalStrut(10));
+        questionCard.add(cardB); questionCard.add(Box.createVerticalStrut(10));
+        questionCard.add(cardC); questionCard.add(Box.createVerticalStrut(10));
+        questionCard.add(cardD);
 
         JPanel center = new JPanel(new GridBagLayout());
         center.setBackground(BG_APP);
-        center.setBorder(new EmptyBorder(30, 50, 10, 50));
+        center.setBorder(new EmptyBorder(24, 40, 10, 40));
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.fill = GridBagConstraints.BOTH;
         gbc.weightx = 1; gbc.weighty = 1;
-        questionCard.setMaximumSize(new Dimension(900, Integer.MAX_VALUE));
+        questionCard.setMaximumSize(new Dimension(920, Integer.MAX_VALUE));
         center.add(questionCard, gbc);
         root.add(center, BorderLayout.CENTER);
 
         // Navigation footer
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 16));
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 16));
         footer.setBackground(BG_APP);
 
-        prevBtn   = navBtn("PREVIOUS", BG_CARD2, TEXT_PRI);
-        nextBtn   = navBtn("NEXT",     ACCENT,   Color.WHITE);
-        submitBtn = navBtn("SUBMIT EXAM", DANGER, Color.WHITE);
+        prevBtn   = navBtn("← PREVIOUS", BG_CARD2, TEXT_PRI);
+        clearBtn  = navBtn("CLEAR SELECTION", BG_CARD2, TEXT_MUT);
+        nextBtn   = navBtn("NEXT →",     ACCENT,   Color.WHITE);
+        submitBtn = navBtn("SUBMIT EXAM", DANGER,   Color.WHITE);
 
         prevBtn.addActionListener(e -> showPrevious());
+        clearBtn.addActionListener(e -> clearCurrentSelection());
         nextBtn.addActionListener(e -> showNext());
         submitBtn.addActionListener(e -> confirmSubmit());
 
         footer.add(prevBtn);
+        footer.add(clearBtn);
         footer.add(nextBtn);
+        footer.add(Box.createHorizontalStrut(16));
         footer.add(submitBtn);
         root.add(footer, BorderLayout.SOUTH);
     }
 
-    private JRadioButton createOption() {
-        JRadioButton rb = new JRadioButton();
-        rb.setFont(new Font("Segoe UI", Font.PLAIN, 16));
-        rb.setForeground(TEXT_PRI);
-        rb.setBackground(BG_CARD);
-        rb.setOpaque(false);
-        rb.setAlignmentX(Component.LEFT_ALIGNMENT);
-        rb.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        optGroup.add(rb);
-        return rb;
+    private class OptionCard extends JPanel {
+        private final char key;
+        private String text = "";
+        private boolean selected = false;
+        private boolean hover = false;
+
+        OptionCard(char key) {
+            this.key = key;
+            setOpaque(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setAlignmentX(Component.LEFT_ALIGNMENT);
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
+            setPreferredSize(new Dimension(800, 52));
+
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hover = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hover = false;
+                    repaint();
+                }
+
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    selectOption(key);
+                }
+            });
+        }
+
+        void setTextContent(String txt) {
+            this.text = txt != null ? txt : "";
+            repaint();
+        }
+
+        void setSelectedState(boolean sel) {
+            this.selected = sel;
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+            int w = getWidth();
+            int h = getHeight();
+
+            // Background fill
+            if (selected) {
+                g2.setColor(ACCENT_SUB);
+            } else if (hover) {
+                g2.setColor(BG_CARD2);
+            } else {
+                g2.setColor(new Color(20, 23, 38));
+            }
+            g2.fillRoundRect(1, 1, w - 2, h - 2, 10, 10);
+
+            // Border
+            if (selected) {
+                g2.setColor(ACCENT);
+                g2.setStroke(new BasicStroke(1.8f));
+            } else if (hover) {
+                g2.setColor(new Color(90, 98, 140));
+                g2.setStroke(new BasicStroke(1.0f));
+            } else {
+                g2.setColor(BORDER);
+                g2.setStroke(new BasicStroke(1.0f));
+            }
+            g2.drawRoundRect(1, 1, w - 3, h - 3, 10, 10);
+
+            // Option Letter Badge (A, B, C, D)
+            int badgeSize = 28;
+            int badgeX = 16;
+            int badgeY = (h - badgeSize) / 2;
+
+            if (selected) {
+                g2.setColor(ACCENT);
+                g2.fillRoundRect(badgeX, badgeY, badgeSize, badgeSize, 8, 8);
+                g2.setColor(Color.WHITE);
+            } else {
+                g2.setColor(BG_CARD2);
+                g2.fillRoundRect(badgeX, badgeY, badgeSize, badgeSize, 8, 8);
+                g2.setColor(TEXT_MUT);
+            }
+            g2.setFont(new Font("Segoe UI", Font.BOLD, 13));
+            FontMetrics fmBadge = g2.getFontMetrics();
+            String keyStr = String.valueOf(key);
+            int kx = badgeX + (badgeSize - fmBadge.stringWidth(keyStr)) / 2;
+            int ky = badgeY + (badgeSize - fmBadge.getHeight()) / 2 + fmBadge.getAscent();
+            g2.drawString(keyStr, kx, ky);
+
+            // Option Text
+            g2.setFont(new Font("Segoe UI", selected ? Font.BOLD : Font.PLAIN, 15));
+            g2.setColor(selected ? Color.WHITE : TEXT_PRI);
+            FontMetrics fmText = g2.getFontMetrics();
+            int tx = badgeX + badgeSize + 14;
+            int ty = (h - fmText.getHeight()) / 2 + fmText.getAscent();
+            
+            // Clip long text gracefully
+            int maxTextW = w - tx - (selected ? 110 : 20);
+            String displayTxt = text;
+            if (fmText.stringWidth(displayTxt) > maxTextW) {
+                while (displayTxt.length() > 3 && fmText.stringWidth(displayTxt + "...") > maxTextW) {
+                    displayTxt = displayTxt.substring(0, displayTxt.length() - 1);
+                }
+                displayTxt += "...";
+            }
+            g2.drawString(displayTxt, tx, ty);
+
+            // Selected checkmark badge on the far right
+            if (selected) {
+                g2.setColor(ACCENT);
+                g2.setFont(new Font("Segoe UI", Font.BOLD, 12));
+                String selTag = "Selected ✓";
+                FontMetrics fmTag = g2.getFontMetrics();
+                int tagX = w - fmTag.stringWidth(selTag) - 20;
+                int tagY = (h - fmTag.getHeight()) / 2 + fmTag.getAscent();
+                g2.drawString(selTag, tagX, tagY);
+            }
+
+            g2.dispose();
+        }
+    }
+
+    private void selectOption(char optKey) {
+        if (questions.isEmpty()) return;
+        QuestionItem q = questions.get(currentIndex);
+        q.selected = optKey;
+        updateOptionCardsSelection();
+        updateProgressBar();
+    }
+
+    private void clearCurrentSelection() {
+        if (questions.isEmpty()) return;
+        QuestionItem q = questions.get(currentIndex);
+        q.selected = ' ';
+        updateOptionCardsSelection();
+        updateProgressBar();
+    }
+
+    private void updateOptionCardsSelection() {
+        if (questions.isEmpty()) return;
+        QuestionItem q = questions.get(currentIndex);
+        cardA.setSelectedState(q.selected == 'A');
+        cardB.setSelectedState(q.selected == 'B');
+        cardC.setSelectedState(q.selected == 'C');
+        cardD.setSelectedState(q.selected == 'D');
+    }
+
+    private void updateProgressBar() {
+        int answered = (int) questions.stream().filter(q -> q.selected != ' ').count();
+        int total = questions.size();
+        int pct = total > 0 ? (int) Math.round((answered * 100.0) / total) : 0;
+        progressBar.setValue(answered);
+        progressTextLabel.setText(answered + " of " + total + " Answered (" + pct + "%)");
+        if (pct >= 100) {
+            progressBar.setForeground(EMERALD);
+            progressTextLabel.setForeground(EMERALD);
+        } else {
+            progressBar.setForeground(ACCENT);
+            progressTextLabel.setForeground(TEXT_MUT);
+        }
     }
 
     private JButton navBtn(String text, Color bg, Color fg) {
-        JButton btn = new JButton(text);
+        JButton btn = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getBackground());
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
         btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btn.setBackground(bg);
         btn.setForeground(fg);
         btn.setFocusPainted(false);
         btn.setBorderPainted(false);
+        btn.setContentAreaFilled(false);
+        btn.setOpaque(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setBorder(new EmptyBorder(10, 24, 10, 24));
+        btn.setBorder(new EmptyBorder(10, 22, 10, 22));
         return btn;
     }
 
@@ -219,27 +441,19 @@ public class ExamFrame extends JFrame {
         QuestionItem q = questions.get(currentIndex);
         questionNumberLabel.setText("QUESTION " + (currentIndex + 1) + " OF " + questions.size() +
                 "  (" + q.marks + (q.marks == 1 ? " mark)" : " marks)"));
-        questionTextLabel.setText("<html><div style='width:750px'>" + q.text + "</div></html>");
-        optA.setText("A.  " + q.optA);
-        optB.setText("B.  " + q.optB);
-        optC.setText("C.  " + q.optC);
-        optD.setText("D.  " + q.optD);
-        optGroup.clearSelection();
-        if      (q.selected == 'A') optA.setSelected(true);
-        else if (q.selected == 'B') optB.setSelected(true);
-        else if (q.selected == 'C') optC.setSelected(true);
-        else if (q.selected == 'D') optD.setSelected(true);
+        questionTextLabel.setText("<html><div style='width:780px'>" + q.text + "</div></html>");
+        cardA.setTextContent(q.optA);
+        cardB.setTextContent(q.optB);
+        cardC.setTextContent(q.optC);
+        cardD.setTextContent(q.optD);
+        updateOptionCardsSelection();
+        updateProgressBar();
         prevBtn.setEnabled(currentIndex > 0);
         nextBtn.setEnabled(currentIndex < questions.size() - 1);
     }
 
     private void saveCurrentAnswer() {
-        if (questions.isEmpty()) return;
-        QuestionItem q = questions.get(currentIndex);
-        if      (optA.isSelected()) q.selected = 'A';
-        else if (optB.isSelected()) q.selected = 'B';
-        else if (optC.isSelected()) q.selected = 'C';
-        else if (optD.isSelected()) q.selected = 'D';
+        // Selection is maintained automatically in real-time by selectOption()
     }
 
     private void showNext()     { saveCurrentAnswer(); if (currentIndex < questions.size() - 1) { currentIndex++; showQuestion(); } }
@@ -328,7 +542,15 @@ public class ExamFrame extends JFrame {
             timeLeft--;
             timerLabel.setText(formatTime(timeLeft));
             if (timeLeft == 300) {
-                ToastNotification.show(this, "5 minutes remaining! Review your answers.", ToastNotification.Type.WARNING);
+                // 5-minute warning — amber persistent toast (8 seconds)
+                ToastNotification.showPersistent(this,
+                    "Only 5 minutes remaining — review your answers!",
+                    ToastNotification.Type.WARNING, 8000);
+            } else if (timeLeft == 120) {
+                // 2-minute warning — red persistent toast (8 seconds)
+                ToastNotification.showPersistent(this,
+                    "Only 2 minutes remaining — submit soon!",
+                    ToastNotification.Type.ERROR, 8000);
             } else if (timeLeft == 60) {
                 ToastNotification.show(this, "Final 60 seconds remaining!", ToastNotification.Type.ERROR);
             }

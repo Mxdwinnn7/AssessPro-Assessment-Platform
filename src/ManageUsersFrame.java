@@ -7,10 +7,7 @@ import java.awt.*;
 import java.awt.event.*;
 import java.sql.*;
 
-/**
- * Manage Users Screen — dark themed.
- * Allows Admin to create, view, search, and delete Student and Faculty accounts.
- */
+
 public class ManageUsersFrame extends JFrame {
 
     // ── Dark Palette ──────────────────────────────────────────────────────────
@@ -25,14 +22,14 @@ public class ManageUsersFrame extends JFrame {
 
     private final String adminName;
 
-    // Creation form components
+    
     private JTextField    fullNameField;
     private JTextField    usernameField;
     private JPasswordField passwordField;
     private JComboBox<String> roleCombo;
     private JButton       createUserBtn;
 
-    // Table & filter components
+    
     private DefaultTableModel tableModel;
     private JTable            userTable;
     private JTextField        searchField;

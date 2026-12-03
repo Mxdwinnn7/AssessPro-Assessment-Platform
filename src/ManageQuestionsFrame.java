@@ -324,7 +324,6 @@ public class ManageQuestionsFrame extends JFrame {
                 }
                 if (hasItems) {
                     suggestionsPopup.show(questionField, 0, questionField.getHeight());
-                    questionField.requestFocusInWindow();
                 } else {
                     suggestionsPopup.setVisible(false);
                 }

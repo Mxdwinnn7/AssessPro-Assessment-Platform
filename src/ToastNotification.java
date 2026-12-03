@@ -124,14 +124,23 @@ public class ToastNotification extends JPanel {
     }
 
     /**
-     * Primary convenience method to show a non-blocking toast.
+     * Primary convenience method to show a non-blocking toast (default 2.4s hold).
      */
     public static void show(JFrame frame, String message, Type type) {
         if (frame == null) return;
-        SwingUtilities.invokeLater(() -> animate(frame, message, type));
+        SwingUtilities.invokeLater(() -> animate(frame, message, type, 2400));
     }
 
-    private static void animate(JFrame frame, String message, Type type) {
+    /**
+     * Show a persistent toast that stays visible for {@code holdMs} milliseconds.
+     * Use for important warnings (e.g. 5-min / 2-min exam warnings).
+     */
+    public static void showPersistent(JFrame frame, String message, Type type, int holdMs) {
+        if (frame == null) return;
+        SwingUtilities.invokeLater(() -> animate(frame, message, type, holdMs));
+    }
+
+    private static void animate(JFrame frame, String message, Type type, int holdMs) {
         JLayeredPane layeredPane = frame.getLayeredPane();
         if (layeredPane == null) return;
 
@@ -163,8 +172,8 @@ public class ToastNotification extends JPanel {
                 if (step >= maxSteps) {
                     slideInTimer.stop();
 
-                    // 2. Display Hold Timer (2.4 seconds)
-                    Timer displayTimer = new Timer(2400, ev -> {
+                    // 2. Display Hold Timer (configurable)
+                    Timer displayTimer = new Timer(holdMs, ev -> {
                         // 3. Slide-out & Fade-out Timer
                         Timer slideOutTimer = new Timer(15, null);
                         slideOutTimer.addActionListener(new ActionListener() {
