@@ -346,15 +346,44 @@ public class LoginFrame extends JFrame {
         combo.setForeground(TEXT_PRI);
         combo.setBorder(null);
         combo.setUI(new javax.swing.plaf.basic.BasicComboBoxUI() {
-        @Override
-        protected JButton createArrowButton() {   // flat arrow, no box
-            JButton b = new JButton("\u25BE");
-            b.setForeground(TEXT_MUT);
-            b.setBorder(null);
-            b.setContentAreaFilled(false);
-            b.setFocusable(false);
-            return b;
-        }
+            @Override
+            protected JButton createArrowButton() {
+                JButton b = new JButton() {
+                    @Override
+                    protected void paintComponent(Graphics g) {
+                        super.paintComponent(g);
+                        Graphics2D g2 = (Graphics2D) g.create();
+                        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                        g2.setColor(getModel().isRollover() ? ACCENT : TEXT_MUT);
+                        g2.setStroke(new BasicStroke(2.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                        
+                        // Center a sleek chevron
+                        int cx = getWidth() / 2;
+                        int cy = getHeight() / 2 - 1;
+                        int size = 4;
+                        g2.drawLine(cx - size, cy - 2, cx, cy + 2);
+                        g2.drawLine(cx, cy + 2, cx + size, cy - 2);
+                        g2.dispose();
+                    }
+                };
+                b.setPreferredSize(new Dimension(24, 24));
+                b.setBorder(null);
+                b.setContentAreaFilled(false);
+                b.setFocusable(false);
+                b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                return b;
+            }
+
+            @Override
+            protected javax.swing.plaf.basic.ComboPopup createPopup() {
+                javax.swing.plaf.basic.BasicComboPopup popup = new javax.swing.plaf.basic.BasicComboPopup(comboBox);
+                popup.setBorder(new LineBorder(BORDER, 1));
+                popup.getList().setBackground(BG_CARD2);
+                popup.getList().setForeground(TEXT_PRI);
+                popup.getList().setSelectionBackground(ACCENT);
+                popup.getList().setSelectionForeground(Color.WHITE);
+                return popup;
+            }
         });
     }
 

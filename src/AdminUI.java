@@ -57,11 +57,28 @@ public final class AdminUI {
         combo.setUI(new javax.swing.plaf.basic.BasicComboBoxUI() {
             @Override
             protected JButton createArrowButton() {
-                JButton b = new JButton("\u25BE");
-                b.setForeground(DashboardUI.TEXT_MUT);
+                JButton b = new JButton() {
+                    @Override
+                    protected void paintComponent(Graphics g) {
+                        super.paintComponent(g);
+                        Graphics2D g2 = (Graphics2D) g.create();
+                        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                        g2.setColor(getModel().isRollover() ? DashboardUI.ACCENT : DashboardUI.TEXT_MUT);
+                        g2.setStroke(new BasicStroke(2.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                        
+                        int cx = getWidth() / 2;
+                        int cy = getHeight() / 2 - 1;
+                        int size = 4;
+                        g2.drawLine(cx - size, cy - 2, cx, cy + 2);
+                        g2.drawLine(cx, cy + 2, cx + size, cy - 2);
+                        g2.dispose();
+                    }
+                };
+                b.setPreferredSize(new Dimension(24, 24));
                 b.setBorder(null);
                 b.setContentAreaFilled(false);
                 b.setFocusable(false);
+                b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
                 return b;
             }
 
